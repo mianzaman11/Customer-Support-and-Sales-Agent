@@ -18,6 +18,9 @@ NAMING_CONVENTION = {
 
 class Base(DeclarativeBase):
     metadata = MetaData(naming_convention=NAMING_CONVENTION)
+    # Fetch server-generated values (timestamps) with RETURNING at flush time, so objects stay
+    # readable after commit without an extra lazy load.
+    __mapper_args__ = {"eager_defaults": True}
 
 
 class UUIDPrimaryKeyMixin:

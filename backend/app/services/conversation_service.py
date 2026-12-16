@@ -16,6 +16,7 @@ from app.repositories.conversation_repository import ConversationRepository
 from app.schemas.agent import HandoffSettings
 from app.services import handoff_rules
 from app.services.agent_service import CachedAgent
+from app.services.lead_service import enqueue_lead_analysis
 from app.services.llm_usage_service import record_llm_usage
 from app.services.plan_service import METRIC_AI_MESSAGES, METRIC_CONVERSATIONS, PlanService
 from app.services.rag_service import AgentProfile, RAGService
@@ -97,6 +98,7 @@ class ConversationService:
         except Exception:
             await self.session.rollback()
             raise
+        enqueue_lead_analysis(conv.id)
 
         # Step 2: a human owns the conversation -> the AI does not reply.
         if not conv.ai_enabled or conv.status in (ConversationStatus.PENDING_HANDOFF, ConversationStatus.HUMAN_ACTIVE):
