@@ -1,6 +1,9 @@
-line-length = 110
+line-length = 115
 target-version = "py312"
 
 [lint]
 select = ["E", "F", "I", "B", "UP", "ASYNC"]
 ignore = ["B008"]
+
+[lint.per-file-ignores]
+"migrations/versions/*" = ["E501"]
