@@ -91,6 +91,10 @@ class Settings(BaseSettings):
     stripe_secret_key: str | None = None
     stripe_webhook_secret: str | None = None
     test_webhook_secret: str = "test-webhook-secret"
+    stripe_price_starter: str | None = None
+    stripe_price_professional: str | None = None
+    stripe_price_business: str | None = None
+    webhook_tolerance_seconds: int = 300
 
     # Idempotency
     idempotency_ttl_hours: int = 24
