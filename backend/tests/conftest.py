@@ -59,5 +59,27 @@ async def db():
 
 @pytest.fixture
 async def client():
-    async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as c:
+    async with AsyncClient(transport=ASGITransport(app=app, raise_app_exceptions=False), base_url="http://test") as c:
         yield c
+
+
+@pytest.fixture(autouse=True)
+def clear_outbox():
+    from app.services import email_service
+
+    email_service.outbox.clear()
+    yield
+
+
+@pytest.fixture
+async def client_factory():
+    clients: list[AsyncClient] = []
+
+    async def make() -> AsyncClient:
+        c = AsyncClient(transport=ASGITransport(app=app, raise_app_exceptions=False), base_url="http://test")
+        clients.append(c)
+        return c
+
+    yield make
+    for c in clients:
+        await c.aclose()
