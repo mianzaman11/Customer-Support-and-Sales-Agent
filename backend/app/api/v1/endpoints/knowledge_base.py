@@ -5,6 +5,7 @@ from fastapi import APIRouter, Depends, File, Form, Query, Response, UploadFile,
 
 from app.core.dependencies import DbSession, OrgContext, require
 from app.core.permissions import Permission
+from app.llm.factory import EmbedderDep, LLMDep
 from app.models.enums import DocumentStatus
 from app.schemas.common import Page
 from app.schemas.document import (
@@ -12,8 +13,11 @@ from app.schemas.document import (
     KnowledgeBaseCreate,
     KnowledgeBaseOut,
     KnowledgeBaseUpdate,
+    SearchHit,
+    SearchRequest,
 )
 from app.services.document_service import DocumentService
+from app.services.rag_service import RAGService
 from app.utils.pagination import PageParams, apply_date_range, apply_sort, page_params, paginate
 
 router = APIRouter(prefix="/knowledge", tags=["knowledge base"])
@@ -83,3 +87,14 @@ async def delete_document(document_id: uuid.UUID, ctx: CanManage, db: DbSession)
 @router.post("/documents/{document_id}/reprocess", response_model=DocumentOut, status_code=status.HTTP_202_ACCEPTED)
 async def reprocess_document(document_id: uuid.UUID, ctx: CanManage, db: DbSession) -> DocumentOut:
     return DocumentOut.model_validate(await DocumentService(db).reprocess(ctx, document_id))
+
+
+@router.post("/search", response_model=list[SearchHit])
+async def semantic_search(body: SearchRequest, ctx: CanRead, db: DbSession, llm: LLMDep,
+                          embedder: EmbedderDep) -> list[SearchHit]:
+    """Runs the same retrieval the agent uses, so teams can check what it will find."""
+    kb_ids = body.knowledge_base_ids or [kb.id for kb in await DocumentService(db).repo.list_kbs(ctx.organization_id)]
+    rag = RAGService(db, llm, embedder)
+    chunks = await rag.retrieve(ctx.organization_id, kb_ids, body.query, top_k=body.top_k, min_similarity=0.0)
+    return [SearchHit(chunk_id=c.chunk_id, document_id=c.document_id, filename=c.filename, content=c.content,
+                      similarity=round(c.similarity, 4)) for c in chunks]

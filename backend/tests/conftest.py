@@ -126,3 +126,21 @@ async def run_queued(queued, embedder):
                 await process_document(session, doc_id, embedder)
 
     return run
+
+
+@pytest.fixture
+def fake_llm():
+    from tests.fakes import FakeLLM
+
+    return FakeLLM()
+
+
+@pytest.fixture(autouse=True)
+def ai_overrides(fake_llm, embedder):
+    """Every API test uses fake AI providers; nothing reaches xAI or downloads a model."""
+    from app.llm.factory import get_embedding_provider, get_llm_provider
+
+    app.dependency_overrides[get_llm_provider] = lambda: fake_llm
+    app.dependency_overrides[get_embedding_provider] = lambda: embedder
+    yield
+    app.dependency_overrides.clear()
