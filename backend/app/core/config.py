@@ -22,6 +22,9 @@ class Settings(BaseSettings):
 
     # Database / Redis
     database_url: str = "postgresql+asyncpg://postgres:postgres@localhost:5432/saas"
+    # Migrations run as the schema owner; the app should connect as a non-superuser role so that
+    # Row-Level Security applies to it. Falls back to DATABASE_URL.
+    migration_database_url: str | None = None
     db_pool_size: int = 10
     db_max_overflow: int = 20
     redis_url: str = "redis://localhost:6379/0"

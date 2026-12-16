@@ -31,6 +31,8 @@ jobs:
           cache: pip
           cache-dependency-path: backend/requirements*.txt
       - run: pip install -r requirements-dev.txt
+      - name: Create non-superuser app role (Row-Level Security applies to it)
+        run: PGPASSWORD=postgres psql -h localhost -U postgres -c "CREATE ROLE app_user LOGIN PASSWORD 'app_user'"
       - run: ruff check app tests migrations
       - run: pytest -q
 
