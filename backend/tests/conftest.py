@@ -1,7 +1,8 @@
 import os
 
 os.environ["ENVIRONMENT"] = "test"
-os.environ.setdefault("DATABASE_URL", "postgresql+asyncpg://postgres:postgres@localhost:5432/saas_test")
+os.environ.setdefault("DATABASE_URL", "postgresql+asyncpg://app_user:app_user@localhost:5432/saas_test")
+os.environ.setdefault("MIGRATION_DATABASE_URL", "postgresql+asyncpg://postgres:postgres@localhost:5432/saas_test")
 os.environ.setdefault("REDIS_URL", "redis://localhost:6379/15")
 os.environ.setdefault("EMAIL_ENABLED", "false")
 os.environ.setdefault("CELERY_TASK_ALWAYS_EAGER", "true")
@@ -18,7 +19,7 @@ from sqlalchemy import text  # noqa: E402
 
 from app.core.config import settings  # noqa: E402
 from app.core.redis import get_redis  # noqa: E402
-from app.db.session import SessionLocal, engine  # noqa: E402
+from app.db.session import SessionLocal, build_engine, engine  # noqa: E402
 from app.main import app  # noqa: E402
 from app.models import Base  # noqa: E402
 
@@ -28,25 +29,36 @@ BACKEND_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 def _run_migrations() -> None:
     cfg = Config(os.path.join(BACKEND_DIR, "alembic.ini"))
     cfg.set_main_option("script_location", os.path.join(BACKEND_DIR, "migrations"))
-    cfg.attributes["database_url"] = settings.database_url
+    cfg.attributes["database_url"] = settings.migration_database_url
     command.upgrade(cfg, "head")
 
 
+@pytest.fixture(scope="session")
+async def admin_engine():
+    """Superuser connection for schema setup and cleanup. The app itself runs as app_user."""
+    eng = build_engine(settings.migration_database_url, null_pool=True)
+    yield eng
+    await eng.dispose()
+
+
 @pytest.fixture(scope="session", autouse=True)
-async def database():
-    async with engine.begin() as conn:
+async def database(admin_engine):
+    async with admin_engine.begin() as conn:
         await conn.execute(text("DROP SCHEMA public CASCADE"))
         await conn.execute(text("CREATE SCHEMA public"))
+        await conn.execute(text("GRANT USAGE ON SCHEMA public TO app_user"))
     await asyncio.to_thread(_run_migrations)
+    async with admin_engine.begin() as conn:
+        await conn.execute(text("GRANT SELECT, INSERT, UPDATE, DELETE ON ALL TABLES IN SCHEMA public TO app_user"))
     yield
     await engine.dispose()
 
 
 @pytest.fixture(autouse=True)
-async def clean_state(database):
+async def clean_state(database, admin_engine):
     yield
     tables = ", ".join(f'"{t.name}"' for t in Base.metadata.sorted_tables)
-    async with engine.begin() as conn:
+    async with admin_engine.begin() as conn:
         await conn.execute(text(f"TRUNCATE {tables} RESTART IDENTITY CASCADE"))
     await get_redis().flushdb()
 

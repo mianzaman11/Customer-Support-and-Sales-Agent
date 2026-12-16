@@ -82,18 +82,10 @@ async def set_tenant(db: AsyncSession, org_id: uuid.UUID) -> None:
     await db.execute(text("SELECT set_config('app.current_org_id', :org, false)"), {"org": str(org_id)})
 
 
-async def get_org_context(
-    user: CurrentUser,
-    db: DbSession,
-    x_organization_id: Annotated[str | None, Header()] = None,
-) -> OrgContext:
+async def resolve_org_context(user: User, db: AsyncSession, org_id: uuid.UUID | None) -> OrgContext:
     repo = OrganizationRepository(db)
     membership: Membership | None
-    if x_organization_id:
-        try:
-            org_id = uuid.UUID(x_organization_id)
-        except ValueError as exc:
-            raise AppError("Invalid X-Organization-ID header", code="invalid_organization") from exc
+    if org_id is not None:
         membership = await repo.get_membership(user.id, org_id)
     else:
         memberships = await repo.list_user_memberships(user.id)
@@ -109,14 +101,46 @@ async def get_org_context(
                       membership=membership)
 
 
+async def get_org_context(
+    user: CurrentUser,
+    db: DbSession,
+    x_organization_id: Annotated[str | None, Header()] = None,
+) -> OrgContext:
+    """Organization from the X-Organization-ID header (or the user's only organization)."""
+    org_id = None
+    if x_organization_id:
+        try:
+            org_id = uuid.UUID(x_organization_id)
+        except ValueError as exc:
+            raise AppError("Invalid X-Organization-ID header", code="invalid_organization") from exc
+    return await resolve_org_context(user, db, org_id)
+
+
+async def get_path_org_context(organization_id: uuid.UUID, user: CurrentUser, db: DbSession) -> OrgContext:
+    """Organization from the /organizations/{organization_id} path."""
+    return await resolve_org_context(user, db, organization_id)
+
+
 OrgCtx = Annotated[OrgContext, Depends(get_org_context)]
+PathOrgCtx = Annotated[OrgContext, Depends(get_path_org_context)]
+
+
+def _check(ctx: OrgContext, permission: Permission) -> OrgContext:
+    if not ctx.can(permission):
+        raise PermissionDeniedError(f"Your role cannot perform this action ({permission})")
+    return ctx
 
 
 def require(permission: Permission) -> Callable[..., Coroutine[Any, Any, OrgContext]]:
     async def checker(ctx: OrgCtx) -> OrgContext:
-        if not ctx.can(permission):
-            raise PermissionDeniedError(f"Your role cannot perform this action ({permission})")
-        return ctx
+        return _check(ctx, permission)
+
+    return checker
+
+
+def require_on_path(permission: Permission) -> Callable[..., Coroutine[Any, Any, OrgContext]]:
+    async def checker(ctx: PathOrgCtx) -> OrgContext:
+        return _check(ctx, permission)
 
     return checker
 

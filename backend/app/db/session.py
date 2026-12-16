@@ -7,6 +7,7 @@ unit back.
 
 from collections.abc import AsyncIterator
 
+from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncEngine, AsyncSession, async_sessionmaker, create_async_engine
 from sqlalchemy.pool import NullPool
 
@@ -28,6 +29,8 @@ SessionLocal = async_sessionmaker(engine, expire_on_commit=False, class_=AsyncSe
 
 async def get_db() -> AsyncIterator[AsyncSession]:
     async with SessionLocal() as session:
+        # Pooled connections may carry the tenant of a previous request: clear it first.
+        await session.execute(text("SELECT set_config('app.current_org_id', '', false)"))
         try:
             yield session
         except Exception:

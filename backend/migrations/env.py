@@ -18,7 +18,7 @@ target_metadata = Base.metadata
 
 
 def run_migrations_offline() -> None:
-    context.configure(url=settings.database_url, target_metadata=target_metadata,
+    context.configure(url=settings.migration_database_url or settings.database_url, target_metadata=target_metadata,
                       literal_binds=True, compare_type=True)
     with context.begin_transaction():
         context.run_migrations()
@@ -31,7 +31,8 @@ def do_run_migrations(connection: Connection) -> None:
 
 
 async def run_migrations_online() -> None:
-    engine = build_engine(config.attributes.get("database_url"), null_pool=True)
+    url = config.attributes.get("database_url") or settings.migration_database_url or settings.database_url
+    engine = build_engine(url, null_pool=True)
     async with engine.connect() as connection:
         await connection.run_sync(do_run_migrations)
     await engine.dispose()
