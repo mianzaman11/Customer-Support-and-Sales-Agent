@@ -4,8 +4,11 @@ import json
 from functools import lru_cache
 from typing import Annotated, Literal
 
-from pydantic import Field, field_validator
+from pydantic import Field, field_validator, model_validator
 from pydantic_settings import BaseSettings, NoDecode, SettingsConfigDict
+
+DEFAULT_JWT_SECRET = "change-me-in-production-at-least-32-characters"
+DEFAULT_TEST_WEBHOOK_SECRET = "test-webhook-secret"
 
 
 class Settings(BaseSettings):
@@ -35,7 +38,7 @@ class Settings(BaseSettings):
     celery_task_always_eager: bool = False
 
     # Security
-    jwt_secret_key: str = "change-me-in-production-at-least-32-characters"
+    jwt_secret_key: str = DEFAULT_JWT_SECRET
     jwt_algorithm: str = "HS256"
     access_token_expire_minutes: int = 15
     refresh_token_expire_days: int = 14
@@ -92,11 +95,13 @@ class Settings(BaseSettings):
     payment_provider: Literal["test", "stripe"] = "test"
     stripe_secret_key: str | None = None
     stripe_webhook_secret: str | None = None
-    test_webhook_secret: str = "test-webhook-secret"
+    test_webhook_secret: str = DEFAULT_TEST_WEBHOOK_SECRET
     stripe_price_starter: str | None = None
     stripe_price_professional: str | None = None
     stripe_price_business: str | None = None
     webhook_tolerance_seconds: int = 300
+    # Lets a public demo run on the fake payment provider. Never enable this where real customers pay.
+    allow_test_payments_in_production: bool = False
 
     # Idempotency
     idempotency_ttl_hours: int = 24
@@ -109,6 +114,28 @@ class Settings(BaseSettings):
                 return json.loads(value)
             return [v.strip() for v in value.split(",") if v.strip()]
         return value
+
+    @model_validator(mode="after")
+    def check_production_safety(self) -> "Settings":
+        """Refuse to start with a weak signing key, and in production with settings only safe on a laptop."""
+        if len(self.jwt_secret_key) < 32:
+            raise ValueError("JWT_SECRET_KEY must be at least 32 characters. Generate one with: "
+                             'python -c "import secrets; print(secrets.token_urlsafe(48))"')
+        if self.environment != "production":
+            return self
+        problems = []
+        if self.jwt_secret_key == DEFAULT_JWT_SECRET:
+            problems.append("JWT_SECRET_KEY must be a random value of at least 32 characters")
+        if not self.cookie_secure:
+            problems.append("COOKIE_SECURE must be true (cookies over HTTPS only)")
+        if self.payment_provider == "test" and not self.allow_test_payments_in_production:
+            problems.append("PAYMENT_PROVIDER=test lets anyone upgrade for free; use stripe "
+                            "or set ALLOW_TEST_PAYMENTS_IN_PRODUCTION=true for a demo")
+        if self.payment_provider == "test" and self.test_webhook_secret == DEFAULT_TEST_WEBHOOK_SECRET:
+            problems.append("TEST_WEBHOOK_SECRET must be changed from its default")
+        if problems:
+            raise ValueError("Unsafe production settings: " + "; ".join(problems))
+        return self
 
     @property
     def broker_url(self) -> str:
