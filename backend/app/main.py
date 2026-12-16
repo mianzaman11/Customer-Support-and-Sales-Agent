@@ -27,8 +27,10 @@ def create_app() -> FastAPI:
     app = FastAPI(
         title=settings.app_name,
         version="0.1.0",
-        openapi_url=f"{settings.api_v1_prefix}/openapi.json",
-        docs_url=f"{settings.api_v1_prefix}/docs",
+        # The interactive docs are handy locally but advertise the whole API surface, so they are off in production.
+        openapi_url=None if settings.environment == "production" else f"{settings.api_v1_prefix}/openapi.json",
+        docs_url=None if settings.environment == "production" else f"{settings.api_v1_prefix}/docs",
+        redoc_url=None,
         lifespan=lifespan,
     )
     app.add_middleware(SecurityHeadersMiddleware)
