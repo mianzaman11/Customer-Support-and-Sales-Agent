@@ -95,3 +95,34 @@ async def client_factory():
     yield make
     for c in clients:
         await c.aclose()
+
+
+@pytest.fixture
+def queued(monkeypatch):
+    """Captures documents queued for processing instead of sending them to Celery."""
+    from app.services import document_service
+
+    ids: list = []
+    monkeypatch.setattr(document_service, "enqueue_processing", lambda doc_id: ids.append(doc_id))
+    return ids
+
+
+@pytest.fixture
+def embedder():
+    from tests.fakes import FakeEmbeddingProvider
+
+    return FakeEmbeddingProvider()
+
+
+@pytest.fixture
+async def run_queued(queued, embedder):
+    """Processes every queued document the way the worker would."""
+    from app.services.document_service import process_document
+
+    async def run() -> None:
+        while queued:
+            doc_id = queued.pop(0)
+            async with SessionLocal() as session:
+                await process_document(session, doc_id, embedder)
+
+    return run
