@@ -12,7 +12,9 @@ DEFAULT_TEST_WEBHOOK_SECRET = "test-webhook-secret"
 
 
 class Settings(BaseSettings):
-    model_config = SettingsConfigDict(env_file=".env", env_file_encoding="utf-8", extra="ignore")
+    # env_ignore_empty: "KEY=" in .env means "not set", so the default applies instead of failing to parse "".
+    model_config = SettingsConfigDict(env_file=".env", env_file_encoding="utf-8", extra="ignore",
+                                      env_ignore_empty=True)
 
     # General
     app_name: str = "AI Support & Sales Agent"

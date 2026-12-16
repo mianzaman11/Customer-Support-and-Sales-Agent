@@ -36,7 +36,17 @@ def test_production_accepts_safe_settings(monkeypatch):
 
 def test_empty_or_short_jwt_secret_is_refused_everywhere(monkeypatch):
     monkeypatch.setenv("ENVIRONMENT", "development")
-    for value in ("", "short"):
+    for value in ("short", "x" * 31):
         monkeypatch.setenv("JWT_SECRET_KEY", value)
         with pytest.raises(ValidationError, match="at least 32 characters"):
             Settings()
+
+
+def test_empty_values_in_env_fall_back_to_defaults(monkeypatch):
+    # .env.example leaves optional values blank; docker compose passes them as empty strings.
+    for key in ("GROK_INPUT_COST_PER_MILLION", "GROK_OUTPUT_COST_PER_MILLION", "GROK_API_KEY", "XAI_EMBEDDING_MODEL",
+                "STRIPE_SECRET_KEY"):
+        monkeypatch.setenv(key, "")
+    s = Settings()
+    assert s.grok_input_cost_per_million is None and s.grok_output_cost_per_million is None
+    assert s.grok_api_key is None and s.stripe_secret_key is None
