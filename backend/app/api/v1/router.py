@@ -2,6 +2,7 @@ from fastapi import APIRouter
 
 from app.api.v1.endpoints import (
     agents,
+    analytics,
     auth,
     chat,
     conversations,
@@ -22,3 +23,4 @@ api_router.include_router(chat.router)
 api_router.include_router(conversations.router)
 api_router.include_router(public_chat.router)
 api_router.include_router(leads.router)
+api_router.include_router(analytics.router)
