@@ -1,0 +1,30 @@
+/* Buttons */
+.btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: var(--space-2);
+  height: 36px; padding: 0 var(--space-4);
+  border: 1px solid var(--border-strong); border-radius: var(--radius);
+  background: var(--bg); color: var(--text);
+  font: inherit; font-weight: 500; text-decoration: none; cursor: pointer;
+  transition: background 0.12s, border-color 0.12s;
+}
+.btn:hover { background: var(--bg-muted); }
+.btn:disabled { opacity: 0.5; cursor: not-allowed; }
+.btn-primary { background: var(--accent); border-color: var(--accent); color: var(--accent-contrast); }
+.btn-primary:hover { background: #333; }
+.btn-ghost { border-color: transparent; background: transparent; }
+.btn-sm { height: 30px; padding: 0 var(--space-3); font-size: 13px; }
+.btn-danger { color: var(--danger); border-color: var(--danger); }
+
+/* Public site */
+.public { min-height: 100%; display: flex; flex-direction: column; }
+.public main { flex: 1; }
+.public-header { border-bottom: 1px solid var(--border); height: 60px; display: flex; align-items: center; }
+.public-header .container { width: 100%; }
+.brand { font-weight: 700; text-decoration: none; letter-spacing: -0.02em; }
+.public-nav a:not(.btn) { text-decoration: none; color: var(--text-muted); }
+.public-nav a.active, .public-nav a:not(.btn):hover { color: var(--text); }
+.public-footer { border-top: 1px solid var(--border); padding: var(--space-5) 0; font-size: 13px; }
+.hero { padding: 96px var(--space-5); display: flex; flex-direction: column; gap: var(--space-5); max-width: 760px; }
+.hero h1 { font-size: 40px; }
+.hero-sub { font-size: 17px; max-width: 600px; }
+.center-page { min-height: 100%; display: grid; place-items: center; padding: var(--space-6); }
