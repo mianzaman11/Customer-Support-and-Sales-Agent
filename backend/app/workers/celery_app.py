@@ -6,7 +6,8 @@ from app.core.config import settings
 from app.core.logging import configure_logging
 
 celery_app = Celery("support_agent", broker=settings.broker_url, backend=settings.result_backend,
-                    include=["app.workers.email_tasks", "app.workers.document_tasks"])
+                    include=["app.workers.email_tasks", "app.workers.document_tasks",
+                             "app.workers.lead_tasks", "app.workers.export_tasks"])
 celery_app.conf.update(
     task_serializer="json",
     accept_content=["json"],

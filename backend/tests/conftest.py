@@ -144,3 +144,37 @@ def ai_overrides(fake_llm, embedder):
     app.dependency_overrides[get_embedding_provider] = lambda: embedder
     yield
     app.dependency_overrides.clear()
+
+
+@pytest.fixture(autouse=True)
+def lead_queue(monkeypatch):
+    """Captures conversations queued for lead analysis (the worker is not running in tests)."""
+    from app.services import conversation_service
+
+    ids: list = []
+    monkeypatch.setattr(conversation_service, "enqueue_lead_analysis", lambda cid: ids.append(cid))
+    return ids
+
+
+@pytest.fixture
+async def run_leads(lead_queue, fake_llm):
+    from app.services.lead_service import analyze_conversation
+
+    async def run():
+        results = []
+        for cid in dict.fromkeys(lead_queue):
+            async with SessionLocal() as session:
+                results.append(await analyze_conversation(session, cid, fake_llm))
+        lead_queue.clear()
+        return results
+
+    return run
+
+
+@pytest.fixture(autouse=True)
+def export_queue(monkeypatch):
+    from app.services import job_service
+
+    ids: list = []
+    monkeypatch.setattr(job_service, "enqueue_lead_export", lambda jid: ids.append(jid))
+    return ids
