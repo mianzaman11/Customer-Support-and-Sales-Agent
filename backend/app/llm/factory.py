@@ -1,6 +1,9 @@
 """Chooses the configured providers. Tests override these with fakes."""
 
 from functools import lru_cache
+from typing import Annotated
+
+from fastapi import Depends
 
 from app.core.config import settings
 from app.llm.base import EmbeddingProvider, LLMProvider
@@ -22,3 +25,7 @@ def get_embedding_provider() -> EmbeddingProvider:
     if settings.embedding_provider == "xai":
         return XAIEmbeddingProvider()
     return LocalEmbeddingProvider()
+
+
+LLMDep = Annotated[LLMProvider, Depends(get_llm_provider)]
+EmbedderDep = Annotated[EmbeddingProvider, Depends(get_embedding_provider)]
