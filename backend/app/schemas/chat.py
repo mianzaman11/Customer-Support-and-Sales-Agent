@@ -102,3 +102,26 @@ class ConversationOut(ORMModel):
 
 class ConversationDetail(ConversationOut):
     messages: list[MessageOut]
+
+
+class HandoffRequest(BaseModel):
+    reason: str | None = Field(default=None, max_length=255)
+
+
+class AssignRequest(BaseModel):
+    user_id: uuid.UUID | None = None
+
+
+class HumanReplyRequest(_MessageIn):
+    pass
+
+
+class NoteCreate(BaseModel):
+    body: str = Field(min_length=1, max_length=5000)
+
+
+class NoteOut(ORMModel):
+    id: uuid.UUID
+    body: str
+    author_id: uuid.UUID | None
+    created_at: datetime
