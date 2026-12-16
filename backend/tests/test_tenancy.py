@@ -1,6 +1,6 @@
 import uuid
 
-from sqlalchemy import select, text
+from sqlalchemy import select
 
 from app.models import KnowledgeBase
 from tests.helpers import last_token_for, login, register
@@ -114,7 +114,9 @@ async def test_row_level_security_hides_other_tenants_rows(client_factory, db):
     await db.commit()
 
     # With the tenant set, a query WITHOUT any organization filter only sees that tenant's rows.
-    await db.execute(text("SELECT set_config('app.current_org_id', :o, false)"), {"o": org_a})
+    from app.core.dependencies import set_tenant
+
+    await set_tenant(db, uuid.UUID(org_a))
     names = (await db.execute(select(KnowledgeBase.name))).scalars().all()
     assert names == ["A docs"]
     # Writing a row for another tenant is rejected by the policy.
@@ -133,3 +135,23 @@ async def test_login_again_after_invite_flow(client_factory):
     other = await client_factory()
     data = await login(other, "again@example.com")
     assert data["memberships"]
+
+
+async def test_tenant_setting_never_leaks_between_sessions(client_factory):
+    from app.core.dependencies import set_tenant
+    from app.db.session import SessionLocal
+
+    a, b = await client_factory(), await client_factory()
+    org_a = uuid.UUID(await _org_id(await register(a, org="Alpha")))
+    org_b = uuid.UUID(await _org_id(await register(b, org="Beta")))
+    async with SessionLocal() as s:
+        s.add_all([KnowledgeBase(organization_id=org_a, name="A"), KnowledgeBase(organization_id=org_b, name="B")])
+        await s.commit()
+    for _ in range(5):  # cycle pooled connections
+        async with SessionLocal() as scoped:
+            await set_tenant(scoped, org_a)
+            await scoped.commit()
+            # After commit the tenant is re-applied to the next transaction of the same session.
+            assert (await scoped.execute(select(KnowledgeBase.name))).scalars().all() == ["A"]
+        async with SessionLocal() as unscoped:
+            assert len((await unscoped.execute(select(KnowledgeBase.name))).scalars().all()) == 2

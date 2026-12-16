@@ -7,8 +7,9 @@ unit back.
 
 from collections.abc import AsyncIterator
 
-from sqlalchemy import text
+from sqlalchemy import event, text
 from sqlalchemy.ext.asyncio import AsyncEngine, AsyncSession, async_sessionmaker, create_async_engine
+from sqlalchemy.orm import Session
 from sqlalchemy.pool import NullPool
 
 from app.core.config import settings
@@ -29,10 +30,24 @@ SessionLocal = async_sessionmaker(engine, expire_on_commit=False, class_=AsyncSe
 
 async def get_db() -> AsyncIterator[AsyncSession]:
     async with SessionLocal() as session:
-        # Pooled connections may carry the tenant of a previous request: clear it first.
-        await session.execute(text("SELECT set_config('app.current_org_id', '', false)"))
         try:
             yield session
         except Exception:
             await session.rollback()
             raise
+
+
+TENANT_KEY = "tenant_org_id"
+
+
+@event.listens_for(Session, "after_begin")
+def _apply_tenant(session: Session, _transaction, connection) -> None:
+    """Every transaction starts by setting app.current_org_id for Row-Level Security.
+
+    The setting is transaction-local, so it can never leak to another request through the
+    connection pool, and it is re-applied after each commit even if the session picks up a
+    different pooled connection.
+    """
+    org_id = session.info.get(TENANT_KEY)
+    connection.execute(text("SELECT set_config('app.current_org_id', :org, true)"),
+                       {"org": str(org_id) if org_id else ""})

@@ -18,7 +18,7 @@ from app.core.cookies import ACCESS_COOKIE, CSRF_COOKIE, CSRF_HEADER
 from app.core.exceptions import AppError, AuthenticationError, PermissionDeniedError
 from app.core.permissions import Permission, has_permission
 from app.core.security import constant_time_equals, decode_access_token
-from app.db.session import get_db
+from app.db.session import TENANT_KEY, get_db
 from app.models import Membership, User
 from app.models.enums import Role
 from app.repositories.organization_repository import OrganizationRepository
@@ -78,8 +78,10 @@ class OrgContext:
 
 
 async def set_tenant(db: AsyncSession, org_id: uuid.UUID) -> None:
-    """Scope this database session to one organization for Row-Level Security policies."""
-    await db.execute(text("SELECT set_config('app.current_org_id', :org, false)"), {"org": str(org_id)})
+    """Scope this database session to one organization for Row-Level Security policies.
+    Applied now and at the start of every later transaction of this session."""
+    db.info[TENANT_KEY] = org_id
+    await db.execute(text("SELECT set_config('app.current_org_id', :org, true)"), {"org": str(org_id)})
 
 
 async def resolve_org_context(user: User, db: AsyncSession, org_id: uuid.UUID | None) -> OrgContext:

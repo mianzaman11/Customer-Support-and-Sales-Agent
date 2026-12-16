@@ -72,3 +72,26 @@ def hash_token(token: str) -> str:
 
 def constant_time_equals(a: str, b: str) -> bool:
     return secrets.compare_digest(a.encode(), b.encode())
+
+
+VISITOR_TOKEN_TYPE = "visitor"
+VISITOR_TOKEN_HOURS = 24
+
+
+def create_visitor_token(agent_id: uuid.UUID, visitor_id: str) -> tuple[str, datetime]:
+    """Token for an anonymous website visitor. It only lets the holder use one agent's chat."""
+    now = datetime.now(UTC)
+    expires = now + timedelta(hours=VISITOR_TOKEN_HOURS)
+    payload = {"sub": visitor_id, "agent": str(agent_id), "type": VISITOR_TOKEN_TYPE, "iat": now, "exp": expires}
+    return jwt.encode(payload, settings.jwt_secret_key, algorithm=settings.jwt_algorithm), expires
+
+
+def decode_visitor_token(token: str) -> dict[str, Any]:
+    try:
+        payload = jwt.decode(token, settings.jwt_secret_key, algorithms=[settings.jwt_algorithm],
+                             options={"require": ["sub", "exp", "agent", "type"]})
+    except jwt.PyJWTError as exc:
+        raise AuthenticationError("Invalid or expired chat session", code="invalid_visitor_token") from exc
+    if payload.get("type") != VISITOR_TOKEN_TYPE:
+        raise AuthenticationError("Invalid chat session", code="invalid_visitor_token")
+    return payload

@@ -11,6 +11,7 @@ from app.core.config import settings
 from app.core.exceptions import register_exception_handlers
 from app.core.logging import configure_logging
 from app.core.redis import close_redis
+from app.middleware.public_cors import PublicCORSMiddleware
 from app.middleware.request_id import RequestIdMiddleware
 from app.middleware.security_headers import SecurityHeadersMiddleware
 
@@ -40,6 +41,7 @@ def create_app() -> FastAPI:
                        "X-Request-ID", "X-Organization-ID", "X-Visitor-Token"],
         expose_headers=["X-Request-ID"],
     )
+    app.add_middleware(PublicCORSMiddleware)
     app.add_middleware(RequestIdMiddleware)
     register_exception_handlers(app)
     app.include_router(api_router, prefix=settings.api_v1_prefix)
