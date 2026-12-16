@@ -1,6 +1,6 @@
 from fastapi import APIRouter
 
-from app.api.v1.endpoints import agents, auth, health, knowledge_base, organizations
+from app.api.v1.endpoints import agents, auth, chat, conversations, health, knowledge_base, organizations, public_chat
 
 api_router = APIRouter()
 api_router.include_router(health.router)
@@ -8,3 +8,6 @@ api_router.include_router(auth.router)
 api_router.include_router(organizations.router)
 api_router.include_router(knowledge_base.router)
 api_router.include_router(agents.router)
+api_router.include_router(chat.router)
+api_router.include_router(conversations.router)
+api_router.include_router(public_chat.router)
