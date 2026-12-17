@@ -83,7 +83,7 @@ class Settings(BaseSettings):
     xai_embedding_model: str | None = None
 
     # RAG
-    rag_top_k: int = 5
+    rag_top_k: int = 6
     rag_min_similarity: float = 0.35
     rag_history_messages: int = 10
     chunk_size_chars: int = 1200
