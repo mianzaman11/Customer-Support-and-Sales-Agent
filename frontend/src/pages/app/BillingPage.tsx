@@ -39,7 +39,7 @@ export default function BillingPage() {
 
   return (
     <>
-      <PageHeader title="Billing" description={isOwner ? "Change your plan or cancel at any time." : "Only the owner can change the plan."} />
+      <PageHeader eyebrow="Business" title="Billing" description={isOwner ? "Change your plan or cancel at any time." : "Only the owner can change the plan."} />
       <div className="grid-2">
         <Card title="Current plan">
           <div className="stack">

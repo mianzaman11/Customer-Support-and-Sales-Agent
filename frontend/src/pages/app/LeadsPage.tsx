@@ -64,7 +64,7 @@ export default function LeadsPage() {
 
   return (
     <>
-      <PageHeader title="Leads" description="Customers who showed buying intent, scored from what they said."
+      <PageHeader eyebrow="Inbox" title="Leads" description="Customers who showed buying intent, scored from what they said."
                   actions={can("admin") ? <button className="btn" onClick={startExport} disabled={jobActive}>{jobActive ? "Exporting…" : "Export CSV"}</button> : undefined} />
       <div className="toolbar">
         <select className="select" aria-label="Temperature" value={temperature} onChange={(e) => update("temperature", e.target.value)}>

@@ -45,19 +45,31 @@ size comes from `EMBEDDING_DIMENSION`; changing models means re-embedding.
 
 ## Retrieval and answering
 
-`RAGService` (`backend/app/services/rag_service.py:88`):
+`RAGService` (`backend/app/services/rag_service.py`):
 
-1. **Retrieve:** embed the question; cosine search with the HNSW index, filtered to the organization and the
-   agent's knowledge bases; keep the top `RAG_TOP_K` above `RAG_MIN_SIMILARITY` (0.35).
-2. **Prompt:** a fixed policy (line 54) first, then business instructions, then the chunks inside
-   `<company_documents>` with numbered `<document id="n">` tags, then the recent conversation history.
-3. **Generate** with Grok at temperature 0.2.
-4. **Check the answer:**
-   - Money amounts that do not appear in any retrieved chunk are treated as invented. The answer is
+1. **Search text:** a short follow-up (under 8 words, such as "and for Europe?") is searched together with
+   the previous customer question, so it finds the right documents.
+2. **Retrieve (hybrid):** two searches, both filtered to the organization and the agent's knowledge bases:
+   - meaning: cosine search with the HNSW index, top 20 above `RAG_MIN_SIMILARITY` (0.35);
+   - exact words: PostgreSQL full-text search on `document_chunks.search_vector` (a generated `tsvector`
+     with a GIN index), top 20, so part codes, plan names and policy terms are found even when the
+     embedding misses them. A keyword hit must still be within 0.1 of the similarity floor.
+
+   The two lists are fused with Reciprocal Rank Fusion and the top `RAG_TOP_K` (6) are kept.
+3. **Expand into passages:** the top 3 hits pull in their neighbouring chunks, and consecutive chunks of
+   one document are joined (overlap removed) into one passage of up to 4,000 characters. The model reads
+   whole sections instead of fragments, which is what makes answers specific.
+4. **Prompt:** a fixed policy first, then business instructions, then the passages inside
+   `<company_documents>` as `<document id="n" title="...">`, then the recent conversation history. The
+   policy asks for the direct answer first, exact details from the documents (numbers, steps, names), and a
+   precise partial answer when the documents only cover part of the question.
+5. **Generate** with Grok at temperature 0.2.
+6. **Check the answer:**
+   - Money amounts that do not appear in any retrieved passage are treated as invented. The answer is
      replaced with a safe reply that offers the team.
    - Citations `[n]` are mapped back to source documents and stored with the message.
-   - With no relevant chunks, the answer is flagged `no_context`.
-5. **Confidence** is the best chunk similarity, or 0 when the answer was blocked. It drives handoff rules.
+   - With no relevant passages, the answer is flagged `no_context`.
+7. **Confidence** is the best passage similarity, or 0 when the answer was blocked. It drives handoff rules.
 
 ### Anti-hallucination rules in the policy
 

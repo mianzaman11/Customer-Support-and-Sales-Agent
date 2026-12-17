@@ -8,9 +8,9 @@ import { useAsync } from "../../hooks/useAsync";
 import { formatNumber, humanize, percent } from "../../lib/format";
 
 const RANGES = [7, 30, 90];
-const INK = "#111111";
-const GRID = "#ececec";
-const AXIS = { fontSize: 11, fill: "#8a8a8a" };
+const INK = "#0d0d0d";
+const GRID = "#e4e4e0";
+const AXIS = { fontSize: 10.5, fill: "#9a9a96", fontFamily: "Geist Mono Variable, ui-monospace, monospace" };
 
 function isoDaysAgo(days: number): string {
   const d = new Date();
@@ -73,8 +73,8 @@ export default function AnalyticsPage() {
   );
 
   const error = overview.error ?? series.error ?? leads.error;
-  if (error) return <><PageHeader title="Analytics" actions={picker} /><ErrorState message={error} onRetry={() => { void overview.reload(); void series.reload(); void leads.reload(); }} /></>;
-  if (!overview.data || !series.data || !leads.data) return <><PageHeader title="Analytics" actions={picker} /><LoadingBlock /></>;
+  if (error) return <><PageHeader eyebrow="Business" title="Analytics" actions={picker} /><ErrorState message={error} onRetry={() => { void overview.reload(); void series.reload(); void leads.reload(); }} /></>;
+  if (!overview.data || !series.data || !leads.data) return <><PageHeader eyebrow="Business" title="Analytics" actions={picker} /><LoadingBlock /></>;
 
   const o = overview.data;
   const points = series.data;
@@ -83,7 +83,7 @@ export default function AnalyticsPage() {
 
   return (
     <>
-      <PageHeader title="Analytics" description={`${o.range.from} to ${o.range.to}`} actions={picker} />
+      <PageHeader eyebrow="Business" title="Analytics" description={`${o.range.from} to ${o.range.to}`} actions={picker} />
       <div className="stats">
         <StatCard label="Conversations" value={formatNumber(o.conversations.total)} hint={`${o.conversations.resolved} resolved`} />
         <StatCard label="Handoff rate" value={percent(o.conversations.handoff_rate)} hint={`${o.conversations.escalated} handed to humans`} />

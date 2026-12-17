@@ -13,10 +13,10 @@ export default function AgentsPage() {
 
   return (
     <>
-      <PageHeader title="Agents" description="Each agent has its own instructions, knowledge and website widget." actions={create} />
+      <PageHeader eyebrow="Build" title="Agents" description="Each agent has its own voice, documents and website chat." actions={create} />
       {loading && !data && <LoadingBlock />}
       {error && <ErrorState message={error} onRetry={reload} />}
-      {data && data.length === 0 && <EmptyState title="No agents yet" body="Create an agent to start answering customers." action={create} />}
+      {data && data.length === 0 && <EmptyState title="No agents yet" body="Pick a template (support, sales, online store or bookings), name it, and it is ready to answer from your documents." action={create} />}
       {data && data.length > 0 && (
         <div className="card">
           <DataTable rows={data} onRowClick={(a) => navigate(`/app/agents/${a.id}`)} columns={[

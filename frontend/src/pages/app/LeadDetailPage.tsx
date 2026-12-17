@@ -57,7 +57,7 @@ export default function LeadDetailPage() {
 
   return (
     <>
-      <PageHeader title={l.name ?? "Unnamed lead"} description={`Score ${l.score} · ${humanize(l.temperature)}`}
+      <PageHeader eyebrow="Inbox / Leads" title={l.name ?? "Unnamed lead"} description={`Score ${l.score} · ${humanize(l.temperature)}`}
                   actions={<>
                     <Link to={`/app/conversations/${l.conversation_id}`} className="btn">Open conversation</Link>
                     <Link to="/app/leads" className="btn btn-ghost">Back</Link>

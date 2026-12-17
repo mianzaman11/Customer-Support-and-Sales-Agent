@@ -38,7 +38,7 @@ export default function TeamPage() {
 
   return (
     <>
-      <PageHeader title="Team" description="People who can see and work in this organization." />
+      <PageHeader eyebrow="Business" title="Team" description="People who can see and work in this organization." />
       {members.loading && !members.data && <LoadingBlock />}
       {members.error && <ErrorState message={members.error} onRetry={members.reload} />}
       {members.data && (

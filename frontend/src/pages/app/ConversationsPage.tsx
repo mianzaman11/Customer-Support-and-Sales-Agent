@@ -37,7 +37,7 @@ export default function ConversationsPage() {
 
   return (
     <>
-      <PageHeader title="Conversations" description="Every chat from your website and from test chats." />
+      <PageHeader eyebrow="Inbox" title="Conversations" description="Every chat from your website and from test chats." />
       <div className="toolbar">
         <select className="select" aria-label="Status" value={status} onChange={(e) => update("status", e.target.value)}>
           <option value="">All statuses</option>

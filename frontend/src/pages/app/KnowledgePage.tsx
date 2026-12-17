@@ -67,12 +67,12 @@ export default function KnowledgePage() {
 
   return (
     <>
-      <PageHeader title="Knowledge base" description="Agents only answer from the documents in the knowledge bases you link to them."
+      <PageHeader eyebrow="Build" title="Knowledge base" description="Agents only answer from the documents in the knowledge bases you link to them."
                   actions={canManage ? <button className="btn" onClick={() => setNewBase(true)}>New knowledge base</button> : undefined} />
       {bases.loading && !bases.data && <LoadingBlock />}
       {bases.error && <ErrorState message={bases.error} onRetry={bases.reload} />}
       {bases.data && bases.data.length === 0 && (
-        <EmptyState title="No knowledge bases yet" body="Create one, then upload PDF, Word, text or Markdown files."
+        <EmptyState title="Teach the agent your business" body="Create a knowledge base (for example “Products” or “Policies”), then upload the files your team already uses to answer customers."
                     action={canManage ? <button className="btn btn-primary" onClick={() => setNewBase(true)}>New knowledge base</button> : undefined} />
       )}
       {bases.data && bases.data.length > 0 && (
@@ -89,7 +89,8 @@ export default function KnowledgePage() {
                  onClick={() => fileInput.current?.click()} onKeyDown={(e) => e.key === "Enter" && fileInput.current?.click()}
                  onDragOver={(e) => { e.preventDefault(); setDrag(true); }} onDragLeave={() => setDrag(false)} onDrop={onDrop}>
               {uploading ? <span>Uploading {uploading.name}… {uploading.pct}%</span>
-                : <span><strong>Drop files here</strong> or click to choose. PDF, DOCX, TXT or MD.</span>}
+                : <span><span className="dropzone-icon" aria-hidden>+</span><strong>Drop files here</strong> or click to choose
+                    <br /><span className="faint">PDF, Word, text or Markdown · FAQs, price lists, policies and product sheets work best</span></span>}
               <input ref={fileInput} type="file" accept={ACCEPT} multiple hidden
                      onChange={(e) => { if (e.target.files) void upload(e.target.files); e.target.value = ""; }} />
             </div>

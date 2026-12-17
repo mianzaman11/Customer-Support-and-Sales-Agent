@@ -1,6 +1,6 @@
 import { Link, useNavigate } from "react-router-dom";
-import { agentApi, analyticsApi } from "../../api/endpoints";
-import { Badge, Card, EmptyState, ErrorState, LoadingBlock, PageHeader, StatCard, UsageBar } from "../../components/ui";
+import { agentApi, analyticsApi, kbApi } from "../../api/endpoints";
+import { Badge, Card, ErrorState, LoadingBlock, PageHeader, StatCard, UsageBar } from "../../components/ui";
 import { useAuth } from "../../context/AuthContext";
 import { useAsync } from "../../hooks/useAsync";
 import { formatNumber, humanize, percent, timeAgo } from "../../lib/format";
@@ -11,6 +11,7 @@ export default function OverviewPage() {
   const navigate = useNavigate();
   const overview = useAsync(() => analyticsApi.overview(), [orgId]);
   const agents = useAsync(agentApi.list, [orgId]);
+  const docs = useAsync(() => kbApi.documents({ limit: 1 }), [orgId]);
 
   if (overview.loading && !overview.data) return <LoadingBlock />;
   if (overview.error) return <ErrorState message={overview.error} onRetry={overview.reload} />;
@@ -18,14 +19,11 @@ export default function OverviewPage() {
 
   return (
     <>
-      <PageHeader title="Overview" description={`Last 30 days in ${currentOrg?.organization_name}`} />
-      {agents.data && agents.data.length === 0 && (
-        <EmptyState title="Set up your first agent"
-                    body="Upload a few documents to a knowledge base, then create an agent that answers from them."
-                    action={can("admin") ? <div className="row">
-                      <Link to="/app/knowledge" className="btn">Upload documents</Link>
-                      <Link to="/app/agents/new" className="btn btn-primary">Create agent</Link>
-                    </div> : undefined} />
+      <PageHeader eyebrow="Inbox / Overview" title={`Good to see you.`}
+                  description={`The last 30 days at ${currentOrg?.organization_name}.`} />
+      {agents.data && docs.data && (agents.data.length === 0 || docs.data.total === 0 || o.conversations.total === 0) && (
+        <GettingStarted hasDocs={docs.data.total > 0} hasAgent={agents.data.length > 0}
+                        hasChat={o.conversations.total > 0} firstAgentId={agents.data[0]?.id} canBuild={can("admin")} />
       )}
       <div className="stats">
         <StatCard label="Conversations" value={formatNumber(o.conversations.total)} hint={`${o.conversations.active} active now`} />
@@ -60,5 +58,39 @@ export default function OverviewPage() {
         </Card>
       </div>
     </>
+  );
+}
+
+function GettingStarted({ hasDocs, hasAgent, hasChat, firstAgentId, canBuild }: {
+  hasDocs: boolean; hasAgent: boolean; hasChat: boolean; firstAgentId?: string; canBuild: boolean;
+}) {
+  const steps = [
+    { done: hasDocs, title: "Upload your documents", hint: "FAQ, price list, policies. The agent answers only from these.",
+      to: "/app/knowledge", cta: "Upload" },
+    { done: hasAgent, title: "Create an agent", hint: "Pick a template and give it a name. Takes a minute.",
+      to: "/app/agents/new", cta: "Create" },
+    { done: hasChat, title: "Ask it a question", hint: "Use the test chat on the agent's page to see real answers.",
+      to: firstAgentId ? `/app/agents/${firstAgentId}` : "/app/agents", cta: "Test" },
+    { done: false, title: "Put it on your website", hint: "Copy the one-line snippet from the agent's page.",
+      to: firstAgentId ? `/app/agents/${firstAgentId}` : "/app/agents", cta: "Get snippet" },
+  ];
+  const next = steps.findIndex((s) => !s.done);
+  return (
+    <section className="panel">
+      <div className="panel-head">
+        <span className="eyebrow">Getting started · {steps.filter((s) => s.done).length} of {steps.length} done</span>
+        <h3>Four steps to a working agent</h3>
+      </div>
+      <ol className="checklist">
+        {steps.map((s, i) => (
+          <li key={s.title} className={s.done ? "done" : ""}>
+            <span className="checklist-text"><strong>{s.title}</strong><span>{s.hint}</span></span>
+            {!s.done && canBuild && (
+              <Link to={s.to} className={`btn btn-sm ${i === next ? "btn-primary" : ""}`}>{s.cta}</Link>
+            )}
+          </li>
+        ))}
+      </ol>
+    </section>
   );
 }
