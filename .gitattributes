@@ -1,0 +1,8 @@
+# Files that run inside Linux containers must keep LF line endings, even when the repo is
+# checked out on Windows (core.autocrlf=true would otherwise turn them into CRLF and break them).
+* text=auto eol=lf
+*.png binary
+*.jpg binary
+*.ico binary
+*.pdf binary
+*.docx binary
