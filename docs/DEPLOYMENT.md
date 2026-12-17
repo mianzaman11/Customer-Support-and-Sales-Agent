@@ -41,7 +41,7 @@ docker compose logs -f backend worker
 | `GROK_INPUT_COST_PER_MILLION`, `GROK_OUTPUT_COST_PER_MILLION` | — | optional, for cost estimates |
 | `EMBEDDING_PROVIDER` | `local` | or `xai` with `XAI_EMBEDDING_MODEL` |
 | `EMBEDDING_MODEL`, `EMBEDDING_DIMENSION` | `BAAI/bge-small-en-v1.5`, 384 | |
-| `RAG_TOP_K`, `RAG_MIN_SIMILARITY` | 5, 0.35 | |
+| `RAG_TOP_K`, `RAG_MIN_SIMILARITY` | 6, 0.35 | |
 | `MAX_UPLOAD_MB` | 10 | nginx allows up to 25 MB |
 | `SMTP_HOST/PORT/USER/PASSWORD`, `SMTP_USE_TLS`, `EMAIL_FROM` | Mailpit | |
 | `PAYMENT_PROVIDER` | `test` | `stripe` for real payments |

@@ -50,7 +50,7 @@ export default function ConversationDetailPage() {
 
   return (
     <>
-      <PageHeader title="Conversation" description={`Started ${formatDateTime(c.created_at)} · ${humanize(c.channel)}`}
+      <PageHeader eyebrow="Inbox / Conversations" title="Conversation" description={`Started ${formatDateTime(c.created_at)} · ${humanize(c.channel)}`}
                   actions={<Link to="/app/conversations" className="btn btn-ghost">Back</Link>} />
       <div className="split">
         <div className="stack">

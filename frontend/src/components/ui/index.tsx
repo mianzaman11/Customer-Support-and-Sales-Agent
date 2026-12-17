@@ -14,7 +14,7 @@ export function EmptyState({ title, body, action }: { title: string; body?: stri
     <div className="state-block empty">
       <h3>{title}</h3>
       {body && <p className="muted">{body}</p>}
-      {action}
+      {action && <div className="row">{action}</div>}
     </div>
   );
 }
@@ -29,10 +29,13 @@ export function ErrorState({ message, onRetry }: { message: string; onRetry?: ()
   );
 }
 
-export function PageHeader({ title, description, actions }: { title: string; description?: string; actions?: ReactNode }) {
+export function PageHeader({ title, description, actions, eyebrow }: {
+  title: string; description?: string; actions?: ReactNode; eyebrow?: string;
+}) {
   return (
     <div className="page-header">
       <div className="stack-sm">
+        {eyebrow && <span className="eyebrow">{eyebrow}</span>}
         <h1>{title}</h1>
         {description && <p className="muted">{description}</p>}
       </div>
@@ -171,4 +174,8 @@ export function UsageBar({ label, used, limit }: { label: string; used: number; 
       {limit !== null && <div className="usage-track"><div className="usage-fill" style={{ width: `${pct}%` }} /></div>}
     </div>
   );
+}
+
+export function BrandMark() {
+  return <span className="brand-mark" aria-hidden>s</span>;
 }

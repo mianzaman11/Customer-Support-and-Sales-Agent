@@ -1,32 +1,36 @@
 import { Link } from "react-router-dom";
 
 const FEATURES = [
-  ["Answers from your documents", "Upload PDF, Word, text or Markdown files. The agent only answers from what you uploaded and cites the source. If the answer is not there, it says so instead of guessing."],
-  ["Lead detection", "Buying signals such as budget, quantity, timeline and contact details are pulled from the conversation and turned into a score you can read and explain."],
-  ["Human handoff", "Customers can ask for a person. Low-confidence answers, sensitive keywords and repeated misses also hand the chat to your team, and the AI stays quiet until you switch it back on."],
-  ["Website widget", "One script tag adds the chat to your site. Each agent has its own public key and an allowlist of websites that may use it."],
-  ["Team roles", "Owners, admins, support agents and viewers each see and do only what their role allows. Every organization's data is kept apart at the database level."],
-  ["Analytics", "Conversations, handoffs, lead quality, AI latency and token cost per day, so you can see what the agent is doing for you."],
+  ["Answers from your documents", "Upload PDF, Word, text or Markdown files. The agent searches them by meaning and by exact words, quotes the specifics and cites the source. If something isn't there, it says so."],
+  ["Never invents prices", "Any price or figure in a reply is checked against your documents. If it can't be found there, the reply is replaced with an offer to connect your team."],
+  ["Spots buyers", "Budget, quantity, timeline and contact details are pulled from the conversation, checked against what the customer actually typed, and turned into a score you can read."],
+  ["Hands over to people", "Customers can ask for a person. Sensitive words, repeated misses and low confidence also hand the chat over, and the AI stays quiet until you give it back."],
+  ["One line on your site", "Each agent gets a script tag and a list of websites allowed to use it. The chat can't be styled out of shape by your site's CSS."],
+  ["Built for a team", "Owners, admins, support agents and viewers each see what their role allows. Every company's data is kept apart, down to the database."],
 ];
 
 export default function FeaturesPage() {
   return (
     <div className="container">
       <div className="section-title">
-        <h1>What the agent does</h1>
-        <p className="muted hero-sub">A support agent and a sales assistant in one, grounded in your own content.</p>
+        <span className="eyebrow">Features</span>
+        <h1>A support desk and a sales assistant, <em>grounded in your content.</em></h1>
       </div>
       <div className="feature-list">
-        {FEATURES.map(([title, body]) => (
+        {FEATURES.map(([title, body], i) => (
           <div key={title}>
+            <span className="feature-num">{String(i + 1).padStart(2, "0")}</span>
             <h3>{title}</h3>
             <p className="muted">{body}</p>
           </div>
         ))}
       </div>
-      <div className="row" style={{ paddingBottom: 96 }}>
-        <Link to="/register" className="btn btn-primary">Start free</Link>
-        <Link to="/pricing" className="btn">See pricing</Link>
+      <div className="cta-strip">
+        <h2>Ready when your documents are.</h2>
+        <div className="row">
+          <Link to="/pricing" className="btn">See pricing</Link>
+          <Link to="/register" className="btn btn-primary"><span className="arrow">Start free</span></Link>
+        </div>
       </div>
     </div>
   );

@@ -91,3 +91,61 @@ def test_business_instructions_are_below_policy():
     agent = AgentProfile(name="Ava", business_name="Acme", instructions="Always mention our summer sale.")
     system_prompt = RAGService.build_messages(agent, [], [], "hi")[0].content
     assert system_prompt.index("Rules you must always follow") < system_prompt.index("summer sale")
+
+
+async def test_keyword_search_finds_exact_codes_the_embedding_misses(client, queued, run_queued, db, embedder, fake_llm):
+    org_id, kb = await _seed(client, run_queued)
+    await upload(client, str(kb), "parts.txt",
+                 b"Replacement filter part number XR-2204 fits the Aqua 300 purifier and ships separately.")
+    await run_queued()
+    rag = RAGService(db, fake_llm, embedder)
+    hits = await rag.retrieve(org_id, [kb], "Do you have XR-2204 in stock?", min_similarity=0.3)
+    assert hits and hits[0].filename == "parts.txt"
+
+
+async def test_neighbouring_chunks_are_merged_into_one_passage(client, queued, run_queued, db, embedder, fake_llm):
+    org_id, kb = await _seed(client, run_queued)
+    intro = "Warranty policy overview. " * 60
+    terms = ("Warranty claims require the serial number. The warranty lasts 24 months and covers motor faults. "
+             "Water damage and drops are not covered by the warranty. ")
+    await upload(client, str(kb), "warranty.txt", (intro + "\n\n" + terms * 12).encode())
+    await run_queued()
+    rag = RAGService(db, fake_llm, embedder)
+    hits = await rag.retrieve(org_id, [kb], "how many months does the warranty last", min_similarity=0.0)
+    passages = await rag.expand(hits)
+    warranty = [p for p in passages if p.filename == "warranty.txt"]
+    assert warranty and len(warranty[0].chunk_ids) > 1  # the best hit came with its neighbours
+    assert len(warranty[0].content) > len(hits[0].content)
+
+
+def test_merge_overlapping_removes_repeated_text():
+    from app.services.rag_service import merge_overlapping
+
+    first = "Alpha beta gamma. Delta epsilon zeta. Eta theta iota kappa lambda mu nu xi omicron pi rho."
+    second = "Eta theta iota kappa lambda mu nu xi omicron pi rho. Sigma tau upsilon."
+    merged = merge_overlapping(first, second)
+    assert merged == first + " Sigma tau upsilon."
+    unrelated = merge_overlapping("No overlap here.", "Completely different text.")
+    assert unrelated == "No overlap here.\nCompletely different text."
+
+
+async def test_short_follow_up_searches_with_the_previous_question(client, queued, run_queued, db, embedder, fake_llm):
+    org_id, kb = await _seed(client, run_queued)
+    fake_llm.replies = ["It costs 49 USD per month [1]."]
+    rag = RAGService(db, fake_llm, embedder)
+    history = [ChatMessage("user", "Tell me about the Pro widget pricing"), ChatMessage("assistant", "Sure.")]
+    answer = await rag.answer(organization_id=org_id, knowledge_base_ids=[kb], agent=AGENT, history=history,
+                              question="and per month?")
+    assert answer.sources and answer.sources[0]["filename"] == "pricing.txt"
+    assert RAGService.search_query("and per month?", history) == "Tell me about the Pro widget pricing and per month?"
+
+
+async def test_prompt_asks_for_specific_answers_with_titled_documents(client, queued, run_queued, db, embedder, fake_llm):
+    org_id, kb = await _seed(client, run_queued)
+    fake_llm.replies = ["Returns are accepted within 30 days with the original receipt [1]."]
+    rag = RAGService(db, fake_llm, embedder)
+    await rag.answer(organization_id=org_id, knowledge_base_ids=[kb], agent=AGENT, history=[],
+                     question="What is the returns policy and how many days do I have for returns?")
+    policy, context = [m.content for m in fake_llm.calls[0] if m.role == "system"][:2]
+    assert "Be specific" in policy and "answer that part precisely" in policy
+    assert 'title="returns"' in context

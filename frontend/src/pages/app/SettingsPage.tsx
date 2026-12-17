@@ -45,7 +45,7 @@ export default function SettingsPage() {
 
   return (
     <>
-      <PageHeader title="Settings" />
+      <PageHeader eyebrow="Business" title="Settings" />
       <div className="grid-2">
         <Card title="Organization">
           <form className="stack" onSubmit={saveOrg}>

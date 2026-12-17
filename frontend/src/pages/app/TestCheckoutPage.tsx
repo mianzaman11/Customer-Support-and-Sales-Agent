@@ -30,7 +30,7 @@ export default function TestCheckoutPage() {
 
   return (
     <>
-      <PageHeader title="Test checkout" description="No real card is charged. This page only exists in test mode." />
+      <PageHeader eyebrow="Business / Billing" title="Test checkout" description="No real card is charged. This page only exists in test mode." />
       <Card>
         <div className="stack">
           {error && <div className="form-error" role="alert">{error}</div>}

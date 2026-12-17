@@ -18,7 +18,7 @@ import PricingPage from "./pages/public/PricingPage";
 import { LoadingBlock } from "./components/ui";
 
 // Dashboard pages load on demand, so the public site never downloads the chart library.
-const AgentEditorPage = lazy(() => import("./pages/app/AgentEditorPage"));
+const AgentEditorPage = lazy(() => import("./pages/app/agent/AgentEditorPage"));
 const AgentsPage = lazy(() => import("./pages/app/AgentsPage"));
 const AnalyticsPage = lazy(() => import("./pages/app/AnalyticsPage"));
 const BillingPage = lazy(() => import("./pages/app/BillingPage"));

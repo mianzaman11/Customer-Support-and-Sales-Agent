@@ -9,16 +9,16 @@ export default function PricingPage() {
   return (
     <div className="container">
       <div className="section-title">
-        <h1>Pricing</h1>
-        <p className="muted">Start on the free plan. Upgrade when you need more.</p>
+        <span className="eyebrow">Pricing</span>
+        <h1>Start free. <em>Pay when it's busy.</em></h1>
       </div>
       {loading && <LoadingBlock />}
       {error && <ErrorState message={error} onRetry={reload} />}
       {plans && (
         <div className="pricing">
           {plans.map((p) => (
-            <div key={p.code} className="plan">
-              <h3>{p.name}</h3>
+            <div key={p.code} className={`plan ${p.code === "professional" ? "featured" : ""}`}>
+              <h3>{p.name}{p.code === "professional" && " · Popular"}</h3>
               <div><span className="plan-price">${p.price_usd_month}</span> <span className="muted">/ month</span></div>
               <p className="muted">{p.description}</p>
               <ul>{planFeatures(p.limits).map((f) => <li key={f}>{f}</li>)}</ul>
